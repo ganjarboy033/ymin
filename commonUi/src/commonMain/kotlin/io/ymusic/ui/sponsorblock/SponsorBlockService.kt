@@ -44,6 +44,7 @@ class SponsorBlockService(
 
     suspend fun load(videoId: String): SponsorBlockSnapshot = mutexPerVideo.withLock(videoId) {
         val enabled = settings.flow(AppSettings.sponsorBlockEnabled).value
+        val categories = SponsorBlockCategory.parse(settings.flow(AppSettings.sponsorBlockCategories).value)
         val whitelisted = store.isWhitelisted(videoId)
         if (!enabled || whitelisted) {
             return@withLock SponsorBlockSnapshot(
@@ -61,9 +62,9 @@ class SponsorBlockService(
         }
         val now = nowMs()
         if (cached != null && now - cached.updatedAt < CACHE_TTL_MS) {
-            return@withLock snapshotOf(cached.segments)
+            return@withLock snapshotOf(cached.segments.filterByCategories(categories))
         }
-        if (api == null) return@withLock snapshotOf(cached?.segments.orEmpty())
+        if (api == null) return@withLock snapshotOf(cached?.segments.orEmpty().filterByCategories(categories))
         try {
             val response = api.getSkipSegments(videoId)
             try {
@@ -73,12 +74,12 @@ class SponsorBlockService(
             } catch (e: Exception) {
                 log?.log(Logger.Level.WARN, "cache write failed", e)
             }
-            snapshotOf(response.segments)
+            snapshotOf(response.segments.filterByCategories(categories))
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {
             log?.log(Logger.Level.WARN, "getSkipSegments failed", e)
-            snapshotOf(cached?.segments.orEmpty())
+            snapshotOf(cached?.segments.orEmpty().filterByCategories(categories))
         }
     }
 

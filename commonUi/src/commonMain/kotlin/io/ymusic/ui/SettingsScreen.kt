@@ -65,6 +65,16 @@ import io.ymusic.ui.resources.settings_eq_hint
 import io.ymusic.ui.resources.settings_language
 import io.ymusic.ui.resources.settings_licenses
 import io.ymusic.ui.resources.settings_licenses_intro
+import io.ymusic.ui.resources.settings_po_token
+import io.ymusic.ui.resources.settings_po_token_hint
+import io.ymusic.ui.resources.settings_sb_cat_filler
+import io.ymusic.ui.resources.settings_sb_cat_interaction
+import io.ymusic.ui.resources.settings_sb_cat_intro
+import io.ymusic.ui.resources.settings_sb_cat_music_offtopic
+import io.ymusic.ui.resources.settings_sb_cat_outro
+import io.ymusic.ui.resources.settings_sb_cat_preview
+import io.ymusic.ui.resources.settings_sb_cat_selfpromo
+import io.ymusic.ui.resources.settings_sb_cat_sponsor
 import io.ymusic.ui.resources.settings_section_about
 import io.ymusic.ui.resources.settings_section_appearance
 import io.ymusic.ui.resources.settings_section_content
@@ -77,19 +87,9 @@ import io.ymusic.ui.resources.settings_show_fps_hint
 import io.ymusic.ui.resources.settings_source_code
 import io.ymusic.ui.resources.settings_speed_hint
 import io.ymusic.ui.resources.settings_sponsor_block
-import io.ymusic.ui.resources.settings_sponsor_block_hint
 import io.ymusic.ui.resources.settings_sponsor_block_categories
 import io.ymusic.ui.resources.settings_sponsor_block_categories_hint
-import io.ymusic.ui.resources.sb_category_sponsor
-import io.ymusic.ui.resources.sb_category_selfpromo
-import io.ymusic.ui.resources.sb_category_interaction
-import io.ymusic.ui.resources.sb_category_intro
-import io.ymusic.ui.resources.sb_category_outro
-import io.ymusic.ui.resources.sb_category_preview
-import io.ymusic.ui.resources.sb_category_music_offtopic
-import io.ymusic.ui.resources.sb_category_filler
-import io.ymusic.ui.resources.settings_use_po_token
-import io.ymusic.ui.resources.settings_use_po_token_hint
+import io.ymusic.ui.resources.settings_sponsor_block_hint
 import io.ymusic.ui.resources.settings_stable_volume
 import io.ymusic.ui.resources.settings_stable_volume_hint
 import io.ymusic.ui.resources.settings_stats
@@ -106,6 +106,7 @@ import io.ymusic.ui.resources.settings_versions_engine
 import io.ymusic.ui.resources.settings_versions_player
 import io.ymusic.ui.resources.sound_eq
 import io.ymusic.ui.resources.sound_speed
+import io.ymusic.ui.sponsorblock.SponsorBlockCategory
 import kmpcommon.log.Logger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.emptyFlow
@@ -197,15 +198,9 @@ fun SettingsScreen(graph: AppGraph, signedIn: Boolean = false, onLogin: () -> Un
             CaptionStyleRow(graph)
             ToggleRow(graph, AppSettings.enablePip, Res.string.settings_enable_pip, Res.string.settings_enable_pip_hint)
             if (graph.audioFocusSetting) AudioFocusRow(graph)
-            ToggleRow(
-                graph,
-                AppSettings.sponsorBlockEnabled,
-                Res.string.settings_sponsor_block,
-                Res.string.settings_sponsor_block_hint,
-            )
-            SponsorBlockCategoriesRow(graph)
-            ToggleRow(graph, AppSettings.poTokenEnabled, Res.string.settings_use_po_token, Res.string.settings_use_po_token_hint)
+            SponsorBlockSettings(graph)
             ToggleRow(graph, AppSettings.stableVolume, Res.string.settings_stable_volume, Res.string.settings_stable_volume_hint)
+            ToggleRow(graph, AppSettings.poTokenEnabled, Res.string.settings_po_token, Res.string.settings_po_token_hint)
             PlayerCacheRow(graph)
         }
         if (graph.downloads != null) {
@@ -272,6 +267,65 @@ private fun SoundRow(graph: AppGraph, speed: Boolean) {
     }
 }
 
+/** The SponsorBlock switch and, while it is on, one switch per skippable category. */
+@Composable
+private fun SponsorBlockSettings(graph: AppGraph) {
+    val scope = rememberCoroutineScope()
+    val sponsorBlockOn by remember(graph) { graph.settings.flow(AppSettings.sponsorBlockEnabled) }.collectAsStateWithLifecycle()
+    val rawCategories by remember(graph) { graph.settings.flow(AppSettings.sponsorBlockCategories) }.collectAsStateWithLifecycle()
+    ToggleRow(
+        graph,
+        AppSettings.sponsorBlockEnabled,
+        Res.string.settings_sponsor_block,
+        Res.string.settings_sponsor_block_hint,
+    )
+    if (!sponsorBlockOn) return
+    val enabled = SponsorBlockCategory.parse(rawCategories)
+    Column(Modifier.padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical)) {
+        Text(
+            stringResource(Res.string.settings_sponsor_block_categories),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = DesignColors.Ink),
+        )
+        Text(
+            stringResource(Res.string.settings_sponsor_block_categories_hint),
+            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
+            modifier = Modifier.padding(top = DesignSpacing.Space2),
+        )
+    }
+    SponsorBlockCategory.entries.forEach { category ->
+        val on = category.key in enabled
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = on, role = Role.Switch) { checked ->
+                    val next = if (checked) enabled + category.key else enabled - category.key
+                    scope.launch { graph.settings.put(AppSettings.sponsorBlockCategories, SponsorBlockCategory.encode(next)) }
+                }
+                .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.SettingsRowVertical),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(category.label()),
+                style = TextStyle(fontSize = 14.sp, color = DesignColors.Ink),
+                modifier = Modifier.weight(1f),
+            )
+            CompactSwitch(on)
+        }
+    }
+}
+
+private fun SponsorBlockCategory.label(): StringResource = when (this) {
+    SponsorBlockCategory.Sponsor -> Res.string.settings_sb_cat_sponsor
+    SponsorBlockCategory.SelfPromo -> Res.string.settings_sb_cat_selfpromo
+    SponsorBlockCategory.Interaction -> Res.string.settings_sb_cat_interaction
+    SponsorBlockCategory.Intro -> Res.string.settings_sb_cat_intro
+    SponsorBlockCategory.Outro -> Res.string.settings_sb_cat_outro
+    SponsorBlockCategory.Preview -> Res.string.settings_sb_cat_preview
+    SponsorBlockCategory.MusicOffTopic -> Res.string.settings_sb_cat_music_offtopic
+    SponsorBlockCategory.Filler -> Res.string.settings_sb_cat_filler
+}
+
 /** A boolean setting as a switch row: tap anywhere to flip, persisted immediately. */
 @Composable
 internal fun ToggleRow(graph: AppGraph, setting: BoolSetting, title: StringResource, hint: StringResource) {
@@ -297,63 +351,6 @@ internal fun ToggleRow(graph: AppGraph, setting: BoolSetting, title: StringResou
             )
         }
         CompactSwitch(enabled)
-    }
-}
-
-private val SponsorBlockCategoryOptions: List<Pair<String, StringResource>> = listOf(
-    "sponsor" to Res.string.sb_category_sponsor,
-    "selfpromo" to Res.string.sb_category_selfpromo,
-    "interaction" to Res.string.sb_category_interaction,
-    "intro" to Res.string.sb_category_intro,
-    "outro" to Res.string.sb_category_outro,
-    "preview" to Res.string.sb_category_preview,
-    "music_offtopic" to Res.string.sb_category_music_offtopic,
-    "filler" to Res.string.sb_category_filler,
-)
-
-@Composable
-private fun SponsorBlockCategoriesRow(graph: AppGraph) {
-    val scope = rememberCoroutineScope()
-    val enabled by remember(graph) { graph.settings.flow(AppSettings.sponsorBlockEnabled) }.collectAsStateWithLifecycle()
-    val selected by remember(graph) { graph.settings.flow(AppSettings.sponsorBlockCategories) }.collectAsStateWithLifecycle()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = DesignSpacing.SettingsRowHorizontal, vertical = DesignSpacing.Space2),
-    ) {
-        Text(
-            stringResource(Res.string.settings_sponsor_block_categories),
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) DesignColors.Ink else DesignColors.InkSecondary),
-        )
-        Text(
-            stringResource(Res.string.settings_sponsor_block_categories_hint),
-            style = TextStyle(fontSize = 12.sp, color = DesignColors.InkSecondary),
-            modifier = Modifier.padding(top = DesignSpacing.Space2, bottom = DesignSpacing.Space2),
-        )
-        SponsorBlockCategoryOptions.forEach { (key, label) ->
-            val checked = key in selected
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .toggleable(value = checked, enabled = enabled, role = Role.Switch) { check ->
-                        scope.launch {
-                            val updated = selected.toMutableSet()
-                            if (check) updated.add(key) else updated.remove(key)
-                            graph.settings.put(AppSettings.sponsorBlockCategories, updated)
-                        }
-                    }
-                    .padding(vertical = DesignSpacing.Space2),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(label),
-                    style = TextStyle(fontSize = 13.sp, color = if (enabled) DesignColors.Ink else DesignColors.InkSecondary),
-                    modifier = Modifier.weight(1f),
-                )
-                CompactSwitch(checked)
-            }
-        }
     }
 }
 

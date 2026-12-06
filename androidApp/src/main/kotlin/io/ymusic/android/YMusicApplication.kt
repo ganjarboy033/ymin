@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.sentry.kotlin.multiplatform.Sentry
+import io.ymusic.android.potoken.WebViewPoTokenSource
 import io.ymusic.download.DownloadChange
 import io.ymusic.download.DownloadFolderAccessException
 import io.ymusic.dynamicengine.CacheStore
@@ -108,6 +109,9 @@ import io.ymusic.ui.mediaStoreArtFetcher
 import io.ymusic.ui.playhistory.PlayHistoryStore
 import io.ymusic.ui.playhistory.playHistoryAndroidDriver
 import io.ymusic.ui.registerCompletedDownload
+import io.ymusic.ui.sponsorblock.DirectSponsorBlockApi
+import io.ymusic.ui.sponsorblock.FallbackSponsorBlockApi
+import io.ymusic.ui.sponsorblock.ServiceSponsorBlockApi
 import io.ymusic.ui.sponsorblock.SqliteSponsorBlockStore
 import io.ymusic.ui.sponsorblock.sponsorBlockAndroidDriver
 import io.ymusic.ytmedia.YOUTUBE_USER_AGENT
@@ -675,7 +679,12 @@ class YMusicApplication : Application() {
                 cookieJar = shared.cookies
                 defaultRedirectOptions = RedirectOptions(followRedirects = false, followSslRedirects = false)
             }
-            val ytResolver = YtEngineSabrSpecResolver {
+            val webViewPoToken = WebViewPoTokenSource(applicationContext)
+            val ytResolver = YtEngineSabrSpecResolver(
+                poTokenEnabled = { shared.settings.flow(AppSettings.poTokenEnabled).value },
+                fallbackPoToken = webViewPoToken::mint,
+                logger = rootLogger.fork("po-token"),
+            ) {
                 withContext(Dispatchers.Main) { player.prepareYoutubeEngine() }
                 ytEngine ?: error("youtube engine missing")
             }
@@ -742,10 +751,14 @@ class YMusicApplication : Application() {
             },
             fileRenaming = AndroidFileRenaming(contentResolver),
             api = shared.api,
-            sponsorBlockApi = io.ymusic.ui.sponsorblock.DirectSponsorBlockApi(shared.http.engine),
             remoteConfig = shared.remoteConfig.config,
             mediaStore = shared.mediaStore,
             playHistory = PlayHistoryStore(playHistoryAndroidDriver(this)),
+            sponsorBlockApi = FallbackSponsorBlockApi(
+                shared.api?.let(::ServiceSponsorBlockApi),
+                DirectSponsorBlockApi(shared.http.engine, YOUTUBE_USER_AGENT),
+                rootLogger,
+            ),
             sponsorBlockStore = SqliteSponsorBlockStore(sponsorBlockAndroidDriver(this)),
             scanLibraryFolder = { onProgress -> scanPickedFolder(shared.mediaStore, onProgress) },
             libraryFolderPicker = { pickAndRegisterFolder(shared.mediaStore) },

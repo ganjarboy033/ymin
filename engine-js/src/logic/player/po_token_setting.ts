@@ -1,28 +1,28 @@
-// PO Token is opt-out at the player request boundary. BotGuard minter setup remains available
-// to the session, but no content token is attached or re-minted while the setting is off.
+// The app's PO Token setting. Off: the minter still runs (base.js needs the BotGuard environment),
+// but every mint answers an empty token, so requests go out without one.
+
 import { Settings } from "../../protocol/settings";
-import { onEvent } from "../../transport";
-import { setPoTokenEnabled } from "./pot";
 
 const PO_TOKEN_KEY = "playback.poToken";
+
 let poTokenEnabled = true;
 
+/** Re-reads the host setting. A host without a settings store answers on (today's behaviour). */
 export async function pullPoTokenEnabled(): Promise<boolean> {
   try {
     poTokenEnabled = (await Settings.get<boolean>(PO_TOKEN_KEY, true)) !== false;
   } catch (e) {
-    console.warn("PO Token setting unavailable, keeping on: " + (e instanceof Error ? e.message : String(e)));
+    console.warn(
+      "po token setting unavailable, keeping on: " + (e instanceof Error ? e.message : String(e)),
+    );
     poTokenEnabled = true;
   }
-  setPoTokenEnabled(poTokenEnabled);
   return poTokenEnabled;
 }
 
-/** Re-read after the host reports a playback setting change. */
-export function onPoTokenSettingChange(): void {
-  onEvent("settings_changed", function () {
-    pullPoTokenEnabled().then(function (enabled) {
-      console.info("PO Token " + (enabled ? "on" : "off"));
-    });
-  });
+/** [mint], or an empty token while the setting is off. */
+export function gatePoToken(mint: (id: Uint8Array) => unknown): (id: Uint8Array) => unknown {
+  return function gatedPoToken(id: Uint8Array) {
+    return poTokenEnabled ? mint(id) : new Uint8Array(0);
+  };
 }

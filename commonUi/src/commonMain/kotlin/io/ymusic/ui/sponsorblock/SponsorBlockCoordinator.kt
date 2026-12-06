@@ -32,8 +32,8 @@ class SponsorBlockCoordinator(
                 graph.sponsorBlock.changes,
                 graph.settings.flow(AppSettings.sponsorBlockEnabled),
                 graph.settings.flow(AppSettings.sponsorBlockCategories),
-            ) { item, _, _, categories -> item to categories }
-                .collect { (item, categories) ->
+            ) { item, _, _, _ -> item }
+                .collect { item ->
                     fetchJob?.cancel()
                     if (item == null) {
                         graph.player.clearSkipSegments()
@@ -41,10 +41,7 @@ class SponsorBlockCoordinator(
                     }
                     fetchJob = launch {
                         val segments = try {
-                            if (categories.isEmpty()) emptyList()
-                            else item.videoId?.let { videoId ->
-                                graph.sponsorBlock.load(videoId).segments.filter { it.category in categories }
-                            }.orEmpty()
+                            item.videoId?.let { graph.sponsorBlock.load(it).segments }.orEmpty()
                         } catch (c: CancellationException) {
                             throw c
                         } catch (e: Exception) {

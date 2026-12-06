@@ -6,6 +6,8 @@ import io.ymusic.download.SabrSpecResolver
 import io.ymusic.download.SpecRemint
 import io.ymusic.dynamicengine.player.ContentPoRemint
 import io.ymusic.player.YtEngine
+import kmpcommon.log.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,22 +20,52 @@ import kotlinx.coroutines.withContext
  *
  * Hold ONE instance per app: [mutex] serializes requests against the single player, so a resolver
  * built per call would serialize nothing. [engine] prepares and returns the YouTube engine.
+ *
+ * [poTokenEnabled] is the PO Token setting: off, the spec carries no token. [fallbackPoToken] (the
+ * Android WebView minter) is asked for one when the engine's own mint throws; it throws or returns
+ * null when it cannot, and the engine's error is what surfaces then.
  */
 class YtEngineSabrSpecResolver(
+    private val poTokenEnabled: () -> Boolean = { true },
+    private val fallbackPoToken: (suspend (videoId: String) -> String?)? = null,
+    logger: Logger? = null,
     private val engine: suspend () -> YtEngine,
 ) : SabrSpecResolver {
 
     private val mutex = Mutex()
+    private val log = logger?.fork("sabr-spec")
+
+    private suspend fun contentPoToken(player: YtEngine, videoId: String): String? {
+        if (!poTokenEnabled()) return null
+        return try {
+            player.requestPoToken(videoId)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            val fallback = fallbackPoToken ?: throw e
+            log?.log(Logger.Level.WARN, "engine PO token failed, trying the WebView minter", e)
+            val token = try {
+                fallback(videoId)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (f: Exception) {
+                log?.log(Logger.Level.WARN, "WebView PO token failed too", f)
+                null
+            }
+            token ?: throw e
+        }
+    }
 
     override suspend fun resolve(videoId: String): ResolvedVideo = mutex.withLock {
         val player = engine()
         withContext(Dispatchers.Main) { player.init() }
         val playerResponse = player.requestPlayerResponse(videoId)
-        val poToken = player.requestPoToken(videoId)
+        val poToken = contentPoToken(player, videoId)
         SabrSpecBuilder.resolve(videoId, playerResponse, poToken)
     }
 
     override suspend fun remint(videoId: String): SpecRemint = mutex.withLock {
+        if (!poTokenEnabled()) return@withLock SpecRemint.Unavailable
         val player = engine()
         withContext(Dispatchers.Main) { player.init() }
         when (val result = player.remintPoToken(videoId)) {

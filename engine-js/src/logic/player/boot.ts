@@ -25,7 +25,7 @@ import { installFetch } from "../yt/fetch";
 import { executeWithCookies } from "../yt/cookies";
 import { HttpRequest } from "../../protocol/http";
 import { utf8Encode } from "../../transport";
-import { currentMinterId, isPoTokenEnabled, minterFromConfig, remint } from "./pot";
+import { currentMinterId, minterFromConfig, remint } from "./pot";
 import { remintForDownload, setRemintHook } from "./bg_dump";
 import { installPlayerAdStrip } from "./skip_ads";
 import { installSabrIntercept } from "../yt/sabr_http";
@@ -46,7 +46,7 @@ import {
 import { clearPlayerStorage, isBadStoredValue, playerStorageReady } from "./storage";
 import { applyViewport, viewportHeight, viewportWidth } from "./viewport";
 import { onStableVolumeChange, pullStableVolume, writeDrcPref } from "./stable_volume";
-import { onPoTokenSettingChange, pullPoTokenEnabled } from "./po_token_setting";
+import { gatePoToken, pullPoTokenEnabled } from "./po_token_setting";
 
 const ORIGIN = "https://www.youtube.com";
 
@@ -765,7 +765,7 @@ class Player {
     const cfg = await this.ensureConfig();
     const out: Record<string, unknown> = { "step": "minter" };
     applyChromeShapes();
-    this.mintFn = await initStep(minterFromConfig(cfg, out), "botguard", "E20156");
+    this.mintFn = gatePoToken(await initStep(minterFromConfig(cfg, out), "botguard", "E20156"));
     setRemintHook(function () {
       return asFirstMint(function () {
         return remint(function () {
@@ -784,10 +784,7 @@ class Player {
     installPlaybackQuality();
     installXhr();
     installFetch();
-    const sessionMinter = this.mintFn!;
-    installSharedOwl(function (id) {
-      return isPoTokenEnabled() ? sessionMinter(id) : new Uint8Array(0);
-    });
+    installSharedOwl(this.mintFn);
     return out;
   }
 
@@ -932,7 +929,6 @@ class Player {
   }
 
   private async mintToken(videoId: string): Promise<string> {
-    if (!isPoTokenEnabled()) return "";
     const fn = this.mintFn;
     if (!fn) throw new JsEngineErrorImpl("player not initialized", "E20074");
     let minted: unknown = fn(new TextEncoder().encode(videoId));
@@ -1066,7 +1062,6 @@ class Player {
 
   /** A download's one re-mint: a new content token, or why the VM was left alone. */
   async remintPo(videoId: string): Promise<Record<string, unknown>> {
-    if (!isPoTokenEnabled()) return { "videoId": videoId, "status": "disabled" };
     await withinInitDeadline(this.ensureMinter(), "po token minter");
     const used = this.downloadMinters.get(videoId);
     // Its token came from a minter playback has since replaced: try the current one first, for free.
@@ -1083,9 +1078,6 @@ class Player {
   }
 
   async mintPo(videoId: string): Promise<Record<string, unknown>> {
-    if (!isPoTokenEnabled()) {
-      return { "videoId": videoId, "step": "disabled", "ok": false, "contentPoToken": "", "contentPoTokenLen": 0 };
-    }
     const minterOut = await withinInitDeadline(this.ensureMinter(), "po token minter");
     const token = await this.downloadToken(videoId);
     return {
@@ -1566,8 +1558,6 @@ function selectedAudioTrackId(player: MoviePlayer): string | null {
 }
 
 const ytPlayer = new Player();
-
-onPoTokenSettingChange();
 
 onStableVolumeChange(function (on) {
   writeDrcPref();

@@ -14,14 +14,14 @@ suspend fun SettingsStore.put(
 /**
  * A multi-value string setting: a set of values kept in one key, newline-joined (values themselves
  * must not contain '\n' — BCP-47 codes, uris, etc. don't). The decoded view preserves insertion
- * order and drops blanks; an absent key reads as [default], while a stored empty string means empty.
+ * order and drops blanks; an empty key reads as the empty set.
  */
 data class StringSetSetting(val key: String, val default: Set<String> = emptySet())
 
 private const val SET_DELIMITER = "\n"
 
 fun SettingsStore.flow(setting: StringSetSetting): StateFlow<Set<String>> =
-    MappedStateFlow(string(setting.key, setting.default.joinToString(SET_DELIMITER))) { decodeStringSet(it) }
+    MappedStateFlow(string(setting.key, "")) { decodeStringSet(it) }
 
 suspend fun SettingsStore.put(
     setting: StringSetSetting,
@@ -217,13 +217,20 @@ object AppSettings {
      */
     val sponsorBlockEnabled = BoolSetting("playback.sponsorBlock", true)
 
-    /** SponsorBlock categories which the player may automatically skip. */
-    val sponsorBlockCategories = StringSetSetting(
-        "playback.sponsorBlockCategories",
-        linkedSetOf("sponsor"),
+    /**
+     * SponsorBlock categories that are skipped, comma-separated keys. Segments of a known category
+     * missing here are dropped; a category the service sends that this build does not know passes.
+     */
+    val sponsorBlockCategories = StringSetting(
+        "playback.sponsorBlock.categories",
+        "sponsor,selfpromo,interaction,music_offtopic",
     )
 
-    /** Enable/disable PO Token attachment to YouTube player and SABR stream requests. */
+    /**
+     * Attach a PO token to YouTube playback and download requests. Off: the engine answers an empty
+     * token, so googlevideo may stop playback. player.js reads this key over the settings protocol,
+     * at the start of a player session.
+     */
     val poTokenEnabled = BoolSetting("playback.poToken", true)
 
     /**

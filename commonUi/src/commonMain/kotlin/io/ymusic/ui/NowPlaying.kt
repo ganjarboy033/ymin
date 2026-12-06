@@ -1690,8 +1690,11 @@ private fun rememberSponsorBlockState(coordinator: PlaybackCoordinator): Sponsor
     val sbEnabled by remember(coordinator.graph) {
         coordinator.graph.settings.flow(AppSettings.sponsorBlockEnabled)
     }.collectAsStateWithLifecycle()
+    val sbCategories by remember(coordinator.graph) {
+        coordinator.graph.settings.flow(AppSettings.sponsorBlockCategories)
+    }.collectAsStateWithLifecycle()
     var sbState by remember { mutableStateOf(SponsorBlockState.Unavailable) }
-    LaunchedEffect(videoId, sbChanges, sbEnabled) {
+    LaunchedEffect(videoId, sbChanges, sbEnabled, sbCategories) {
         sbState = videoId?.let { sponsorBlock.load(it).state } ?: SponsorBlockState.Unavailable
     }
     return sbState
