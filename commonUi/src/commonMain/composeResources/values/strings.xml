@@ -500,18 +500,6 @@
     <string name="settings_sponsor_block_hint">Automatically skip sponsored segments in YouTube videos. Turn off for a video from Now Playing.</string>
     <string name="settings_stable_volume">Stable volume</string>
     <string name="settings_stable_volume_hint">Evens out loud and quiet parts and plays every song at a similar loudness.</string>
-    <string name="settings_use_po_token">Use PO Token</string>
-    <string name="settings_use_po_token_hint">Attach BotGuard content tokens to YouTube player and stream requests. Turn off only for troubleshooting playback.</string>
-    <string name="settings_sponsor_block_categories">Categories to skip</string>
-    <string name="settings_sponsor_block_categories_hint">Choose which SponsorBlock segment categories are automatically skipped.</string>
-    <string name="sb_category_sponsor">Sponsor</string>
-    <string name="sb_category_selfpromo">Self-promotion</string>
-    <string name="sb_category_interaction">Like and subscribe reminder</string>
-    <string name="sb_category_intro">Intro</string>
-    <string name="sb_category_outro">Outro and credits</string>
-    <string name="sb_category_preview">Preview and recap</string>
-    <string name="sb_category_music_offtopic">Non-music part</string>
-    <string name="sb_category_filler">Filler tangent</string>
     <string name="sponsor_block_included">SponsorBlock enabled for this video</string>
     <string name="sponsor_block_excluded">SponsorBlock disabled for this video</string>
     <string name="settings_sound">Sound</string>
@@ -876,4 +864,5 @@
     <string name="settings_sb_cat_music_offtopic">Non-music section</string>
     <string name="settings_sb_cat_filler">Filler and tangents</string>
     <string name="settings_po_token">PO Token</string>
-    <string name="settings_po_token_hint">Attach a PO Token (BotGuard attestation) to YouTube playback and download requests. Turning it off may make YouTube stop playback. Applies from the next playback session.</string></resources>
+    <string name="settings_po_token_hint">Attach a PO Token (BotGuard attestation) to YouTube playback and download requests. Turning it off may make YouTube stop playback. Applies from the next playback session.</string>
+</resources>

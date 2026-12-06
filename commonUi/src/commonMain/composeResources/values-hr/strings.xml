@@ -710,4 +710,16 @@
     <string name="downloads_cancel_selected_message">Dosad preuzeti sadržaj bit će izbrisan.</string>
     <string name="downloads_cancel_selected_keep">Zadrži</string>
     <string name="data_dir_unusable">YMusic ne može otvoriti svoju mapu s podacima, %1$s. Provjerite je li to mapa u koju možete pisati, a zatim ponovno otvorite YMusic. (%2$s)</string>
+    <string name="settings_sponsor_block_categories">Skipped categories</string>
+    <string name="settings_sponsor_block_categories_hint">Segments come from the SponsorBlock community (CC BY-NC-SA 4.0). Only the categories switched on are skipped.</string>
+    <string name="settings_sb_cat_sponsor">Sponsor</string>
+    <string name="settings_sb_cat_selfpromo">Self-promotion</string>
+    <string name="settings_sb_cat_interaction">Interaction reminder (subscribe, like)</string>
+    <string name="settings_sb_cat_intro">Intro</string>
+    <string name="settings_sb_cat_outro">Outro and end cards</string>
+    <string name="settings_sb_cat_preview">Preview and recap</string>
+    <string name="settings_sb_cat_music_offtopic">Non-music section</string>
+    <string name="settings_sb_cat_filler">Filler and tangents</string>
+    <string name="settings_po_token">PO Token</string>
+    <string name="settings_po_token_hint">Attach a PO Token (BotGuard attestation) to YouTube playback and download requests. Turning it off may make YouTube stop playback. Applies from the next playback session.</string>
 </resources>

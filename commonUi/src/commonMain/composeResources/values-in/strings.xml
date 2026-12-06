@@ -422,18 +422,6 @@
     <string name="settings_sponsor_block_hint">Lewati segmen sponsor di video YouTube secara otomatis. Nonaktifkan untuk video tertentu dari layar Sedang diputar.</string>
     <string name="settings_stable_volume">Volume stabil</string>
     <string name="settings_stable_volume_hint">Menyeimbangkan bagian keras dan pelan serta memutar setiap lagu dengan kenyaringan yang serupa.</string>
-    <string name="settings_use_po_token">Gunakan PO Token</string>
-    <string name="settings_use_po_token_hint">Sertakan token konten BotGuard pada permintaan player dan stream YouTube. Matikan hanya untuk pemeriksaan masalah pemutaran.</string>
-    <string name="settings_sponsor_block_categories">Kategori yang dilewati</string>
-    <string name="settings_sponsor_block_categories_hint">Pilih kategori segmen SponsorBlock yang dilewati secara otomatis.</string>
-    <string name="sb_category_sponsor">Sponsor</string>
-    <string name="sb_category_selfpromo">Promosi diri</string>
-    <string name="sb_category_interaction">Pengingat suka dan berlangganan</string>
-    <string name="sb_category_intro">Pembuka</string>
-    <string name="sb_category_outro">Penutup dan kredit</string>
-    <string name="sb_category_preview">Pratinjau dan rangkuman</string>
-    <string name="sb_category_music_offtopic">Bagian nonmusik</string>
-    <string name="sb_category_filler">Bagian pengisi</string>
     <string name="sponsor_block_included">SponsorBlock diaktifkan untuk video ini</string>
     <string name="sponsor_block_excluded">SponsorBlock dinonaktifkan untuk video ini</string>
     <string name="settings_sound">Suara</string>
@@ -696,4 +684,16 @@
     <string name="downloads_cancel_selected_message">Bagian yang sudah diunduh akan dihapus.</string>
     <string name="downloads_cancel_selected_keep">Pertahankan</string>
     <string name="data_dir_unusable">YMusic tidak dapat membuka folder datanya, %1$s. Pastikan itu folder yang dapat Anda tulisi, lalu buka YMusic lagi. (%2$s)</string>
+    <string name="settings_sponsor_block_categories">Kategori yang dilewati</string>
+    <string name="settings_sponsor_block_categories_hint">Segmen berasal dari komunitas SponsorBlock (CC BY-NC-SA 4.0). Hanya kategori yang diaktifkan yang dilewati.</string>
+    <string name="settings_sb_cat_sponsor">Sponsor</string>
+    <string name="settings_sb_cat_selfpromo">Promosi diri</string>
+    <string name="settings_sb_cat_interaction">Pengingat interaksi (subscribe, suka)</string>
+    <string name="settings_sb_cat_intro">Intro</string>
+    <string name="settings_sb_cat_outro">Outro dan kartu akhir</string>
+    <string name="settings_sb_cat_preview">Cuplikan dan rekap</string>
+    <string name="settings_sb_cat_music_offtopic">Bagian non-musik</string>
+    <string name="settings_sb_cat_filler">Selingan dan bahasan sampingan</string>
+    <string name="settings_po_token">PO Token</string>
+    <string name="settings_po_token_hint">Sertakan PO Token (atestasi BotGuard) pada permintaan pemutaran dan unduhan YouTube. Jika dimatikan, YouTube bisa menghentikan pemutaran. Berlaku mulai sesi pemutaran berikutnya.</string>
 </resources>

@@ -684,4 +684,16 @@
     <string name="downloads_cancel_selected_message">Bagian yang sudah diunduh akan dihapus.</string>
     <string name="downloads_cancel_selected_keep">Pertahankan</string>
     <string name="data_dir_unusable">YMusic tidak dapat membuka folder datanya, %1$s. Pastikan itu folder yang dapat Anda tulisi, lalu buka YMusic lagi. (%2$s)</string>
+    <string name="settings_sponsor_block_categories">Kategori yang dilewati</string>
+    <string name="settings_sponsor_block_categories_hint">Segmen berasal dari komunitas SponsorBlock (CC BY-NC-SA 4.0). Hanya kategori yang diaktifkan yang dilewati.</string>
+    <string name="settings_sb_cat_sponsor">Sponsor</string>
+    <string name="settings_sb_cat_selfpromo">Promosi diri</string>
+    <string name="settings_sb_cat_interaction">Pengingat interaksi (subscribe, suka)</string>
+    <string name="settings_sb_cat_intro">Intro</string>
+    <string name="settings_sb_cat_outro">Outro dan kartu akhir</string>
+    <string name="settings_sb_cat_preview">Cuplikan dan rekap</string>
+    <string name="settings_sb_cat_music_offtopic">Bagian non-musik</string>
+    <string name="settings_sb_cat_filler">Selingan dan bahasan sampingan</string>
+    <string name="settings_po_token">PO Token</string>
+    <string name="settings_po_token_hint">Sertakan PO Token (atestasi BotGuard) pada permintaan pemutaran dan unduhan YouTube. Jika dimatikan, YouTube bisa menghentikan pemutaran. Berlaku mulai sesi pemutaran berikutnya.</string>
 </resources>
