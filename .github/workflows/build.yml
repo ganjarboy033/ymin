@@ -181,6 +181,11 @@ jobs:
           REMOTE_CONFIG_URL: ${{ vars.REMOTE_CONFIG_URL }}
         run: echo "remote.config.url=$REMOTE_CONFIG_URL" >> secrets.properties
 
+      # A repository uploaded from a zip loses the executable bit of gradlew (exit 126, "Permission denied").
+      - name: Make the Gradle wrapper executable
+        working-directory: YMusicV4
+        run: chmod +x gradlew
+
       - name: Assemble release APKs
         working-directory: YMusicV4
         run: ./gradlew -Pproduction=true :androidApp:assembleRelease :engine-js:closureJs :engine-js:closurePlayerJs
